@@ -57,6 +57,7 @@ A production-oriented, multi-tenant, multi-project Lead Management & CRM platfor
 - [User Guide](docs/user-guide.md)
 - [Admin Guide](docs/admin-guide.md)
 - [Team Product & Engineering Guide](docs/team-product-guide.md)
+- [Manual Configuration, External Linking & Roles Reference](docs/manual-configuration-and-roles-guide.md)
 - [Product Quality Audit & Readiness Report](docs/product-quality-report.md)
 - [Bizentrix AI SalesOS Executive Deck (PPTX)](docs/Bizentrix-AI-SalesOS-Product-Deck.pptx)
 - [Security Guide](docs/security-guide.md)
