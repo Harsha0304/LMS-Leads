@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bizentrix LMS — Official User & Administrator Manual</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --accent: #16a34a;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --bg-soft: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      line-height: 1.65;
+      margin: 0;
+      background: #f1f5f9;
+    }
+    .page-container {
+      max-width: 980px;
+      margin: 24px auto;
+      background: #ffffff;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .cover {
+      padding: 48px 56px;
+      border-bottom: 4px solid var(--primary);
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+    }
+    .cover img.logo {
+      height: 76px;
+      width: auto;
+      margin-bottom: 24px;
+    }
+    .cover .badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: var(--primary-dark);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .cover h1 {
+      font-size: 34px;
+      line-height: 1.2;
+      margin: 0 0 10px;
+      color: #0f172a;
+    }
+    .cover p.subtitle {
+      font-size: 17px;
+      color: var(--muted);
+      margin: 0 0 24px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .meta-grid strong { color: var(--text); display: block; }
+    .content { padding: 40px 56px; }
+    h2 {
+      font-size: 22px;
+      color: var(--primary-dark);
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 8px;
+      margin-top: 40px;
+      margin-bottom: 16px;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 16px;
+      color: #1e293b;
+      margin-top: 22px;
+      margin-bottom: 8px;
+    }
+    p, li { font-size: 14.5px; color: #334155; }
+    ul, ol { padding-left: 22px; }
+    .toc {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 28px;
+      margin-bottom: 32px;
+    }
+    .toc h2 { margin-top: 0; border-bottom: none; font-size: 18px; }
+    .toc ol { columns: 2; column-gap: 32px; margin: 0; }
+    .toc a { color: var(--primary); text-decoration: none; font-weight: 500; }
+    .toc a:hover { text-decoration: underline; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .callout {
+      background: #eff6ff;
+      border-left: 4px solid var(--primary);
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin: 18px 0;
+      font-size: 14px;
+    }
+    .callout.tip {
+      background: #f0fdf4;
+      border-left-color: var(--accent);
+    }
+    figure {
+      margin: 20px 0 28px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #ffffff;
+      page-break-inside: avoid;
+    }
+    figure img {
+      width: 100%;
+      display: block;
+    }
+    figcaption {
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+      background: var(--bg-soft);
+      border-top: 1px solid var(--border);
+      font-weight: 500;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .footer {
+      background: #0f172a;
+      color: #cbd5e1;
+      padding: 28px 56px;
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .footer a { color: #93c5fd; text-decoration: none; }
+    @media print {
+      body { background: #ffffff; }
+      .page-container { box-shadow: none; margin: 0; max-width: 100%; border-radius: 0; }
+      h2 { page-break-before: auto; }
+      .no-print { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <header class="cover">
+      <img src="./assets/bizentrix-logo.jpg" alt="Bizentrix Technologies Private Limited" class="logo" />
+      <div class="badge">Official User &amp; Administrator Manual • v1.0</div>
+      <h1>Bizentrix Multi-Project Lead Management System (LMS)</h1>
+      <p class="subtitle">
+        Complete operational guide for Sales Teams, Marketing Managers, Project Administrators, and Organization Executives.
+      </p>
+      <div class="meta-grid">
+        <div><strong>Publisher</strong>Bizentrix Technologies Private Limited</div>
+        <div><strong>Website &amp; Email</strong><a href="https://bizentrix.com">bizentrix.com</a> • info@bizentrix.com</div>
+        <div><strong>Support Phone</strong>+91 63851 62296 / +91 95007 82296</div>
+        <div><strong>Headquarters</strong>2/293 Ragavendra Colony, Basthi, Hosur, TN 635109</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="toc">
+        <h2>Table of Contents</h2>
+        <ol>
+          <li><a href="#s1">About Bizentrix &amp; Platform Overview</a></li>
+          <li><a href="#s2">Roles &amp; Access Permissions (RBAC)</a></li>
+          <li><a href="#s3">Signing In &amp; Navigation</a></li>
+          <li><a href="#s4">Workspaces: Organizations &amp; Projects</a></li>
+          <li><a href="#s5">Executive CRM Dashboard</a></li>
+          <li><a href="#s6">Lead Management &amp; CSV Import/Export</a></li>
+          <li><a href="#s7">Lead Detail Workspace</a></li>
+          <li><a href="#s8">Visual Kanban Pipeline</a></li>
+          <li><a href="#s9">Follow-up Queue &amp; Reminders</a></li>
+          <li><a href="#s10">Campaign Management</a></li>
+          <li><a href="#s11">Reports &amp; Analytics</a></li>
+          <li><a href="#s12">Projects, Custom Fields &amp; Public Forms</a></li>
+          <li><a href="#s13">User &amp; Role Management</a></li>
+          <li><a href="#s14">Integration Monitor &amp; Webhooks</a></li>
+          <li><a href="#s15">Settings, Scoring &amp; Audit Logs</a></li>
+          <li><a href="#s16">Support &amp; Troubleshooting</a></li>
+        </ol>
+      </div>
+
+      <section id="s1">
+        <h2>1. About Bizentrix Technologies &amp; Platform Overview</h2>
+        <p>
+          <strong>Bizentrix Technologies Private Limited</strong> (<a href="https://bizentrix.com">bizentrix.com</a>) delivers Enterprise Software Development, Enterprise Web Applications, Process Automation &amp; RPA, Cloud &amp; DevOps, Microsoft Managed Services, and Real-time IoT / OCR solutions.
+        </p>
+        <p>
+          The <strong>Bizentrix Multi-Project Lead Management System (LMS)</strong> centralizes multi-organization and multi-project lead capture, sales execution, campaign attribution, and executive reporting into one secure SaaS workspace.
+        </p>
+        <div class="callout">
+          <strong>Strict Multi-Tenant Isolation:</strong> Each organization and project is strictly isolated on the backend. Users only access data within organizations and projects explicitly assigned to their account.
+        </div>
+      </section>
+
+      <section id="s2">
+        <h2>2. Roles &amp; Access Permissions (RBAC)</h2>
+        <table>
+          <thead>
+            <tr><th>Role</th><th>Scope</th><th>Permissions Summary</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Platform Super Admin</strong></td><td>Platform</td><td>Manage organizations, global configuration, and audited support</td></tr>
+            <tr><td><strong>Organization Admin</strong></td><td>Organization</td><td>Manage own organization, projects, users, and org-wide reports</td></tr>
+            <tr><td><strong>Project Admin</strong></td><td>Project</td><td>Configure permitted projects, members, custom fields, pipeline &amp; integrations</td></tr>
+            <tr><td><strong>Sales Manager</strong></td><td>Project</td><td>View team leads, assign/reassign leads, review pipeline and reports</td></tr>
+            <tr><td><strong>Sales Executive</strong></td><td>Project</td><td>View &amp; update <strong>only assigned leads</strong>, log activities, move stages, follow-ups</td></tr>
+            <tr><td><strong>Marketing Manager</strong></td><td>Project</td><td>Manage campaigns, lead sources, UTM tracking, CSV imports, and reports</td></tr>
+            <tr><td><strong>Client Viewer</strong></td><td>Project</td><td>Read-only access to permitted projects, leads, and dashboards</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s3">
+        <h2>3. Signing In &amp; Navigation</h2>
+        <p>Open the application URL, enter your <strong>Work Email</strong> and <strong>Password</strong>, and click <strong>Sign In</strong>. Use <strong>Forgot password?</strong> to request a reset token if needed.</p>
+        <figure>
+          <img src="./assets/01-login.png" alt="Bizentrix LMS Login Screen" />
+          <figcaption>Figure 1: Bizentrix LMS authentication screen with password reset support.</figcaption>
+        </figure>
+        <p>The persistent top bar displays the active <strong>Org</strong> and <strong>Project</strong> dropdowns, Light/Dark theme toggle, Notification bell with unread counter, and Profile/Logout menu.</p>
+      </section>
+
+      <section id="s4">
+        <h2>4. Workspaces: Organizations &amp; Projects</h2>
+        <p>Open <strong>Workspaces</strong> from the left sidebar to switch organizations, view recently accessed projects, and launch any permitted project workspace.</p>
+        <figure>
+          <img src="./assets/02-workspaces.png" alt="Workspaces Screen" />
+          <figcaption>Figure 2: Multi-organization and multi-project workspace switcher.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s5">
+        <h2>5. Executive CRM Dashboard</h2>
+        <p>Track real-time KPIs (Total, New, Assigned, Unassigned, Qualified, Won, Lost, Conversion Rate, Today's Follow-ups, Overdue Follow-ups), interactive Funnel &amp; Source charts, Project distribution, Executive performance, Recent Activities, and Upcoming Follow-ups. Filter dynamically by project scope or date range.</p>
+        <figure>
+          <img src="./assets/03-dashboard.png" alt="Executive CRM Dashboard" />
+          <figcaption>Figure 3: Executive CRM Dashboard displaying real-time database metrics and charts.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s6">
+        <h2>6. Lead Management &amp; CSV Import/Export</h2>
+        <p>Under <strong>Leads</strong>, search by name/phone/email/company, filter by Status, Priority, Stage, or Unassigned Only, create leads with live duplicate detection, execute Bulk Assign or Bulk Status updates, export formula-safe CSVs, and import CSVs via the 3-step column mapping wizard (with failed-row CSV download).</p>
+        <figure>
+          <img src="./assets/04-leads-table.png" alt="Leads Management Table" />
+          <figcaption>Figure 4: Leads table with search, advanced filters, score badges, and CSV tools.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s7">
+        <h2>7. Lead Detail Workspace</h2>
+        <p>Click any lead name to open the 5-tab detail workspace: <strong>Overview</strong> (contact info, UTM tags, versioned custom fields), <strong>Activities</strong> (call/meeting/email/note timeline), <strong>Follow-ups</strong>, <strong>Documents</strong> (secure upload/download), and <strong>History</strong> (stage and assignment audit trails).</p>
+        <figure>
+          <img src="./assets/05-lead-detail.png" alt="Lead Detail Overview" />
+          <figcaption>Figure 5: Lead Detail view showing stage/owner controls, overview, and versioned custom fields.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s8">
+        <h2>8. Visual Kanban Pipeline</h2>
+        <p>Drag and drop lead cards across pipeline stages. Each card displays qualification score, company, owner, and stage ageing. Transitions are validated on the backend and recorded in stage history.</p>
+        <figure>
+          <img src="./assets/06-kanban-pipeline.png" alt="Kanban Pipeline" />
+          <figcaption>Figure 6: Drag-and-drop Kanban pipeline board with stage counts and lead ageing.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s9">
+        <h2>9. Follow-up Queue &amp; Reminders</h2>
+        <p>Switch between <strong>My Follow-ups</strong>, <strong>Due Today</strong>, <strong>Overdue</strong>, <strong>Upcoming</strong>, and <strong>Completed</strong>. Complete tasks with outcomes, reschedule due dates, or cancel tasks. Automated Celery Beat jobs trigger reminders and flag overdue items.</p>
+        <figure>
+          <img src="./assets/07-followups.png" alt="Follow-up Queue" />
+          <figcaption>Figure 7: Follow-up queue showing scheduled callbacks and status views.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s10">
+        <h2>10. Campaign Management</h2>
+        <p>Create campaigns with Budget, Spend, Channel, Lead Source, and UTM parameters (`utm_source`, `utm_medium`, `utm_campaign`). Inbound leads matching `utm_campaign` are automatically attributed.</p>
+        <figure>
+          <img src="./assets/08-campaigns.png" alt="Campaign Management" />
+          <figcaption>Figure 8: Campaign Management table with budget, spend, and conversion tracking.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s11">
+        <h2>11. Reports &amp; Analytics</h2>
+        <p>Explore <strong>Lead Sources</strong>, <strong>Campaign Performance</strong>, <strong>Executive Performance</strong>, and <strong>Pipeline &amp; Lead Ageing</strong>, filterable by project and date range, with audited CSV export.</p>
+        <figure>
+          <img src="./assets/09-reports.png" alt="Reports & Analytics" />
+          <figcaption>Figure 9: Reports &amp; Analytics view with multi-tab breakdowns and CSV export.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s12">
+        <h2>12. Projects, Custom Fields &amp; Public Forms</h2>
+        <p>Create and configure projects without code changes: set Assignment Mode (`Manual`, `Round Robin`, `Auto Default`), define versioned Custom Fields, customize Pipeline Stages, assign Project Members, and copy the Public Lead Capture Form URL.</p>
+        <figure>
+          <img src="./assets/10-projects-config.png" alt="Projects Configuration" />
+          <figcaption>Figure 10: Zero-code Project Configuration workspace.</figcaption>
+        </figure>
+        <figure>
+          <img src="./assets/14-public-form.png" alt="Hosted Public Lead Capture Form" />
+          <figcaption>Figure 11: Public Lead Capture Form automatically rendering project custom fields and consent.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s13">
+        <h2>13. User &amp; Role Management</h2>
+        <p>Onboard organization users, assign RBAC roles, toggle activation status, and reset user passwords safely from <strong>Users &amp; Roles</strong>.</p>
+        <figure>
+          <img src="./assets/11-users-roles.png" alt="Users and Roles" />
+          <figcaption>Figure 12: Organization-scoped User &amp; Role Management.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s14">
+        <h2>14. Integration Monitor &amp; Webhooks</h2>
+        <p>Monitor connected providers (`Website Forms`, `Meta Lead Ads`, `Google Ads`, `WhatsApp`, `Email`, `REST API`), verify credential encryption status, inspect inbound webhook payloads, and replay failed events.</p>
+        <figure>
+          <img src="./assets/12-integrations.png" alt="Integration Monitor" />
+          <figcaption>Figure 13: Integration Monitor showing connection status and encrypted credential flags.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s15">
+        <h2>15. Settings, Scoring &amp; Audit Logs</h2>
+        <p>Define qualification <strong>Lead Scoring Rules</strong> and inspect the immutable <strong>Audit Logs</strong> security trail capturing logins, lead mutations, stage changes, and data exports.</p>
+        <figure>
+          <img src="./assets/13-settings-audit.png" alt="Settings and Audit Logs" />
+          <figcaption>Figure 14: Security &amp; Activity Audit Trail under Settings.</figcaption>
+        </figure>
+      </section>
+
+      <section id="s16">
+        <h2>16. Support &amp; Troubleshooting</h2>
+        <ul>
+          <li><strong>Empty Dashboard or Leads:</strong> Confirm the active <strong>Org</strong> and <strong>Project</strong> selectors in the top bar match the intended workspace.</li>
+          <li><strong>Permission Errors:</strong> Verify your assigned role (`Client Viewer` is read-only; `Sales Executive` accesses assigned leads only).</li>
+          <li><strong>Tip for Printing / PDF Export:</strong> Open this file in Chrome/Edge and press <code>Ctrl+P</code> (or <code>Cmd+P</code>) → <strong>Save as PDF</strong> with <em>Background graphics</em> enabled.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>
+        <strong>Bizentrix Technologies Private Limited</strong><br />
+        2/293 Ragavendra Colony, Basthi, Hosur, Krishnagiri, Tamil Nadu 635109, India
+      </div>
+      <div>
+        Web: <a href="https://bizentrix.com">https://bizentrix.com</a><br />
+        Email: <a href="mailto:info@bizentrix.com">info@bizentrix.com</a> • Tel: +91 63851 62296 / +91 95007 82296
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

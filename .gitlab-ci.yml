@@ -1,0 +1,85 @@
+stages:
+  - lint
+  - test
+  - security
+  - build
+  - deploy
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
+
+backend_lint:
+  stage: lint
+  image: python:3.12-slim
+  script:
+    - cd backend
+    - pip install ruff==0.8.4
+    - ruff check apps
+
+backend_test:
+  stage: test
+  image: python:3.12-slim
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    POSTGRES_DB: bizentrix_test
+    POSTGRES_USER: bizentrix
+    POSTGRES_PASSWORD: test_password
+    POSTGRES_HOST: postgres
+    USE_POSTGRES_FOR_TESTS: "True"
+    DJANGO_SETTINGS_MODULE: config.settings.test
+  script:
+    - cd backend
+    - pip install -r requirements/dev.txt
+    - python manage.py migrate --check || python manage.py migrate --noinput
+    - pytest --cov=apps --cov-report=term-missing
+
+frontend_test_and_build:
+  stage: test
+  image: node:20-alpine
+  script:
+    - cd frontend
+    - npm ci || npm install
+    - npm run test
+    - npm run build
+
+security_scan:
+  stage: security
+  image: python:3.12-slim
+  script:
+    - cd backend
+    - pip install -r requirements/dev.txt
+    - bandit -r apps -ll
+    - pip-audit -r requirements/base.txt
+
+docker_build:
+  stage: build
+  image: docker:27
+  services:
+    - docker:27-dind
+  only:
+    - main
+    - staging
+  script:
+    - docker build -t $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA ./backend
+    - docker build -t $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA ./frontend
+
+deploy_staging:
+  stage: deploy
+  only:
+    - staging
+  when: manual
+  script:
+    - echo "Deploy staging via docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d"
+
+deploy_production:
+  stage: deploy
+  only:
+    - main
+  when: manual
+  script:
+    - echo "Deploy production with pre-deploy backup and migration verification"
