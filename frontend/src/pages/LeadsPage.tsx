@@ -21,12 +21,12 @@ import {
   message,
 } from "antd";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Plus, Search, Upload as UploadIcon, UserPlus } from "lucide-react";
+import { Download, Plus, Save, Search, Upload as UploadIcon, UserPlus } from "lucide-react";
 import dayjs from "dayjs";
 import { Link } from "react-router-dom";
 import { apiClient, getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
-import type { CustomFieldDefinition, Lead, PaginatedResponse, PipelineStage } from "../types";
+import type { CustomFieldDefinition, Lead, PaginatedResponse, PipelineStage, SavedView } from "../types";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "blue",
@@ -59,6 +59,8 @@ export const LeadsPage: React.FC = () => {
   const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
   const [bulkStatusOpen, setBulkStatusOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [saveViewOpen, setSaveViewOpen] = useState(false);
+  const [newViewName, setNewViewName] = useState("");
 
   const [duplicateAlert, setDuplicateAlert] = useState<Lead | null>(null);
   const [createForm] = Form.useForm();
@@ -94,6 +96,13 @@ export const LeadsPage: React.FC = () => {
       if (unassignedOnly) params.unassigned = true;
       return (await apiClient.get<PaginatedResponse<Lead>>("/leads/", { params })).data;
     },
+  });
+
+  const { data: savedViews } = useQuery({
+    queryKey: ["saved-views", activeProject?.id],
+    enabled: Boolean(activeProject),
+    queryFn: async () =>
+      (await apiClient.get<SavedView[]>("/saved-views/", { params: { module: "leads", project: activeProject!.id } })).data,
   });
 
   const { data: stages } = useQuery({
@@ -365,6 +374,30 @@ export const LeadsPage: React.FC = () => {
             Unassigned Only
           </Checkbox>
 
+          <Select
+            allowClear
+            placeholder="Saved Views"
+            style={{ width: 170 }}
+            options={(savedViews || []).map((sv) => ({ label: sv.name, value: sv.id }))}
+            onChange={(id) => {
+              const found = (savedViews || []).find((s) => s.id === id);
+              if (found) {
+                const f = found.filters || {};
+                setStatusFilter((f.status as string) || undefined);
+                setPriorityFilter((f.priority as string) || undefined);
+                setUnassignedOnly(Boolean(f.unassigned));
+                setPage(1);
+              } else {
+                setStatusFilter(undefined);
+                setPriorityFilter(undefined);
+                setUnassignedOnly(false);
+              }
+            }}
+          />
+          <Button size="small" icon={<Save size={13} />} onClick={() => setSaveViewOpen(true)}>
+            Save View
+          </Button>
+
           {selectedRowKeys.length > 0 && (
             <div className="ml-auto flex items-center gap-2">
               <Tag color="blue">{selectedRowKeys.length} selected</Tag>
@@ -383,7 +416,7 @@ export const LeadsPage: React.FC = () => {
         </div>
       </Card>
 
-      <Card bodyStyle={{ padding: 0 }}>
+      <Card styles={{ body: { padding: 0 } }}>
         <Table<Lead>
           rowKey="id"
           loading={isLoading}
@@ -697,6 +730,39 @@ export const LeadsPage: React.FC = () => {
             )}
           </div>
         )}
+      </Modal>
+
+      <Modal
+        title="Save Filter Preset View"
+        open={saveViewOpen}
+        onCancel={() => setSaveViewOpen(false)}
+        onOk={async () => {
+          if (!activeProject || !newViewName.trim()) return;
+          try {
+            await apiClient.post("/saved-views/", {
+              project: activeProject.id,
+              module: "leads",
+              name: newViewName.trim(),
+              filters: {
+                ...(statusFilter ? { status: statusFilter } : {}),
+                ...(priorityFilter ? { priority: priorityFilter } : {}),
+                ...(unassignedOnly ? { unassigned: true } : {}),
+              },
+            });
+            message.success("Saved view preset created");
+            setNewViewName("");
+            setSaveViewOpen(false);
+            queryClient.invalidateQueries({ queryKey: ["saved-views"] });
+          } catch (err) {
+            message.error(getApiErrorMessage(err));
+          }
+        }}
+      >
+        <Input
+          placeholder="e.g. Hot Unassigned Enterprise"
+          value={newViewName}
+          onChange={(e) => setNewViewName(e.target.value)}
+        />
       </Modal>
     </div>
   );

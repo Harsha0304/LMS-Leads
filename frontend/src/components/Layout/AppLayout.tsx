@@ -1,12 +1,15 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Avatar,
   Badge,
   Breadcrumb,
   Button,
   Dropdown,
+  Input,
   Layout,
+  List,
   Menu,
+  Modal,
   Popover,
   Select,
   Space,
@@ -17,29 +20,36 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3,
   Bell,
+  Bot,
+  Brain,
   Building2,
   CalendarClock,
   CheckCheck,
+  CreditCard,
   FolderKanban,
   Kanban,
   LayoutDashboard,
   Layers,
   LogOut,
   Megaphone,
+  MessageSquare,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  PhoneCall,
   Plug,
+  Search,
   Settings,
   Sun,
   UserCheck,
   Users,
   Webhook,
+  Workflow,
 } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { apiClient } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
-import type { NotificationItem, PaginatedResponse } from "../../types";
+import type { GlobalSearchResult, NotificationItem, PaginatedResponse } from "../../types";
 
 const { Header, Sider, Content } = Layout;
 
@@ -50,6 +60,12 @@ const ROUTE_LABELS: Record<string, string> = {
   pipeline: "Pipeline Kanban",
   followups: "Follow-ups",
   campaigns: "Campaigns",
+  whatsapp: "WhatsApp Inbox",
+  ai: "AI Sales Engine",
+  voice: "AI Voice Calling",
+  automation: "Automation Workflows",
+  intelligence: "Sales Intelligence",
+  billing: "Billing & White-Label",
   reports: "Reports & Analytics",
   integrations: "Integration Monitor",
   organizations: "Organizations",
@@ -61,6 +77,10 @@ const ROUTE_LABELS: Record<string, string> = {
 
 export const AppLayout: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<GlobalSearchResult[]>([]);
+
   const {
     user,
     organizations,
@@ -77,6 +97,34 @@ export const AppLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const q = globalQuery.trim();
+    if (!searchOpen || q.length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await apiClient.get<{ results: GlobalSearchResult[] }>("/search/", { params: { q } });
+        setSearchResults(res.data.results || []);
+      } catch {
+        setSearchResults([]);
+      }
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [globalQuery, searchOpen]);
 
   const orgProjects = useMemo(
     () => projects.filter((p) => p.organization_id === activeOrg?.id),
@@ -132,11 +180,16 @@ export const AppLayout: React.FC = () => {
   const menuItems = useMemo(() => {
     const items = [
       { key: "/", icon: <LayoutDashboard size={17} />, label: "Dashboard" },
+      { key: "/intelligence", icon: <Brain size={17} />, label: "Sales Intelligence" },
       { key: "/workspaces", icon: <Layers size={17} />, label: "Workspaces" },
       { key: "/leads", icon: <Users size={17} />, label: "Leads" },
       { key: "/pipeline", icon: <Kanban size={17} />, label: "Kanban Pipeline" },
       { key: "/followups", icon: <CalendarClock size={17} />, label: "Follow-ups" },
       { key: "/campaigns", icon: <Megaphone size={17} />, label: "Campaigns" },
+      { key: "/whatsapp", icon: <MessageSquare size={17} />, label: "WhatsApp Inbox" },
+      { key: "/ai", icon: <Bot size={17} />, label: "AI Sales Engine" },
+      { key: "/voice", icon: <PhoneCall size={17} />, label: "AI Voice Calling" },
+      { key: "/automation", icon: <Workflow size={17} />, label: "Visual Workflows" },
       { key: "/reports", icon: <BarChart3 size={17} />, label: "Reports" },
     ];
     if (hasPermission("integration.view") || hasPermission("integration.manage")) {
@@ -149,9 +202,15 @@ export const AppLayout: React.FC = () => {
     if (hasPermission("user.view") || hasPermission("user.manage") || user?.is_platform_admin) {
       items.push({ key: "/users", icon: <UserCheck size={17} />, label: "Users & Roles" });
     }
+    if (hasPermission("billing.view") || user?.is_platform_admin) {
+      items.push({ key: "/billing", icon: <CreditCard size={17} />, label: "Billing & Plan" });
+    }
     items.push({ key: "/settings", icon: <Settings size={17} />, label: "Settings" });
     return items;
   }, [hasPermission, user]);
+
+  const brandName = activeOrg?.white_label?.brand_name || "Bizentrix SalesOS";
+  const brandLogo = activeOrg?.white_label?.logo_url || activeOrg?.logo_url;
 
   const notifContent = (
     <div className="w-80">
@@ -189,23 +248,38 @@ export const AppLayout: React.FC = () => {
 
   return (
     <Layout className="min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:bg-blue-600 focus:text-white focus:rounded"
+      >
+        Skip to main content
+      </a>
+
       <Sider
         collapsible
         collapsed={collapsed}
         onCollapse={setCollapsed}
+        breakpoint="lg"
+        collapsedWidth={72}
         trigger={null}
         width={240}
         theme={darkMode ? "dark" : "light"}
         className="border-r border-slate-200 dark:border-slate-800 shadow-sm"
       >
         <div className="h-16 flex items-center gap-2.5 px-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
-            BX
-          </div>
+          {brandLogo ? (
+            <img src={brandLogo} alt={brandName} className="w-8 h-8 rounded-lg object-cover shrink-0" />
+          ) : (
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
+              BX
+            </div>
+          )}
           {!collapsed && (
             <div className="overflow-hidden">
-              <div className="font-bold text-sm leading-tight truncate">Bizentrix LMS</div>
-              <div className="text-[11px] text-slate-500 truncate">Multi-Project CRM</div>
+              <div className="font-bold text-sm leading-tight truncate">{brandName}</div>
+              <div className="text-[11px] text-slate-500 truncate">
+                {activeOrg?.white_label?.hide_powered_by ? activeOrg.name : "Enterprise AI SalesOS"}
+              </div>
             </div>
           )}
         </div>
@@ -221,11 +295,11 @@ export const AppLayout: React.FC = () => {
 
       <Layout>
         <Header
-          className={`px-4 h-16 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 ${
+          className={`px-4 min-h-16 h-auto py-2 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 ${
             darkMode ? "bg-slate-900 text-slate-100" : "bg-white text-slate-900"
           }`}
         >
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5 flex-wrap">
             <Button
               type="text"
               icon={collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
@@ -238,7 +312,7 @@ export const AppLayout: React.FC = () => {
               </Tag>
               <Select
                 size="middle"
-                style={{ minWidth: 185 }}
+                style={{ minWidth: 170 }}
                 value={activeOrg?.id}
                 onChange={selectOrganization}
                 placeholder="Select Organization"
@@ -252,7 +326,7 @@ export const AppLayout: React.FC = () => {
               </Tag>
               <Select
                 size="middle"
-                style={{ minWidth: 205 }}
+                style={{ minWidth: 190 }}
                 value={activeProject?.id}
                 onChange={selectProject}
                 placeholder="Select Project"
@@ -262,7 +336,15 @@ export const AppLayout: React.FC = () => {
             </div>
           </div>
 
-          <Space size="middle">
+          <Space size="small">
+            <Button
+              icon={<Search size={15} />}
+              onClick={() => setSearchOpen(true)}
+              aria-label="Global Command Search"
+              className="hidden sm:inline-flex"
+            >
+              Search <kbd className="ml-1 text-[10px] text-slate-400">Ctrl+K</kbd>
+            </Button>
             <Button
               type="text"
               icon={darkMode ? <Sun size={18} /> : <Moon size={18} />}
@@ -279,7 +361,7 @@ export const AppLayout: React.FC = () => {
                 items: [
                   {
                     key: "profile",
-                    label: "Profile & Password",
+                    label: "Profile, MFA & Security",
                     onClick: () => navigate("/profile"),
                   },
                   { type: "divider" },
@@ -296,7 +378,10 @@ export const AppLayout: React.FC = () => {
                 ],
               }}
             >
-              <div className="flex items-center gap-2 cursor-pointer px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800">
+              <div
+                className="flex items-center gap-2 cursor-pointer px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
+                aria-label="User menu"
+              >
                 <Avatar size="small" className="bg-blue-600">
                   {user?.full_name?.charAt(0).toUpperCase() || "U"}
                 </Avatar>
@@ -311,7 +396,7 @@ export const AppLayout: React.FC = () => {
           </Space>
         </Header>
 
-        <Content className="p-4 md:p-6">
+        <Content id="main-content" tabIndex={-1} className="p-4 md:p-6 outline-none">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <Breadcrumb items={breadcrumbItems} />
             {activeOrg && activeProject && (
@@ -326,6 +411,49 @@ export const AppLayout: React.FC = () => {
           <Outlet />
         </Content>
       </Layout>
+
+      <Modal
+        title="Global Search (Ctrl+K)"
+        open={searchOpen}
+        onCancel={() => setSearchOpen(false)}
+        footer={null}
+      >
+        <div className="space-y-3">
+          <Input
+            autoFocus
+            size="large"
+            prefix={<Search size={16} className="text-slate-400" />}
+            placeholder="Search leads, phones, emails, projects, campaigns, WhatsApp..."
+            value={globalQuery}
+            onChange={(e) => setGlobalQuery(e.target.value)}
+          />
+          <List
+            size="small"
+            dataSource={searchResults}
+            locale={{ emptyText: globalQuery.length < 2 ? "Type at least 2 characters to search" : "No matching records" }}
+            renderItem={(item) => (
+              <List.Item
+                className="cursor-pointer hover:bg-slate-50 rounded px-2"
+                onClick={() => {
+                  setSearchOpen(false);
+                  setGlobalQuery("");
+                  navigate(item.route);
+                }}
+              >
+                <List.Item.Meta
+                  title={
+                    <div className="flex items-center gap-2">
+                      <Tag color="blue">{item.type.toUpperCase()}</Tag>
+                      <span className="font-medium">{item.title}</span>
+                    </div>
+                  }
+                  description={item.subtitle}
+                />
+              </List.Item>
+            )}
+          />
+        </div>
+      </Modal>
     </Layout>
   );
 };

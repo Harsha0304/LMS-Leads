@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { Button, Card, Form, Input, InputNumber, Modal, Select, Table, Tabs, Tag, Typography, message } from "antd";
+import { Alert, Button, Card, Form, Input, InputNumber, Modal, Select, Switch, Table, Tabs, Tag, Typography, message } from "antd";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Plus, ShieldAlert } from "lucide-react";
 import dayjs from "dayjs";
 import { apiClient, getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
-import type { PaginatedResponse } from "../types";
+import type { DataRetentionPolicy, PaginatedResponse } from "../types";
 
 interface ScoringRule {
   id: string;
@@ -54,6 +54,19 @@ export const SettingsPage: React.FC = () => {
         })
       ).data.results,
   });
+
+  const { data: retentionPolicies } = useQuery({
+    queryKey: ["retention-policies", activeOrg?.id],
+    enabled: Boolean(activeOrg && hasPermission("compliance.view")),
+    queryFn: async () =>
+      (
+        await apiClient.get<PaginatedResponse<DataRetentionPolicy>>("/compliance/retention-policies/", {
+          params: { organization: activeOrg!.id },
+        })
+      ).data.results,
+  });
+
+  const activePolicy = retentionPolicies?.[0] || null;
 
   const handleAddRule = async (values: Record<string, unknown>) => {
     if (!activeProject) return;
@@ -136,6 +149,83 @@ export const SettingsPage: React.FC = () => {
                     },
                   ]}
                 />
+              </Card>
+            ),
+          },
+          {
+            key: "retention",
+            label: "Data Retention & Erasure",
+            children: (
+              <Card
+                title={`GDPR / DPDP Data Retention Policy — ${activeOrg?.name || ""}`}
+                extra={<Tag icon={<ShieldAlert size={12} />} color="purple">Privacy Governance</Tag>}
+              >
+                {activePolicy ? (
+                  <div className="space-y-4 max-w-xl">
+                    <Form
+                      layout="vertical"
+                      initialValues={activePolicy}
+                      onFinish={async (vals) => {
+                        try {
+                          await apiClient.patch(`/compliance/retention-policies/${activePolicy.id}/`, vals);
+                          message.success("Retention policy updated.");
+                          queryClient.invalidateQueries({ queryKey: ["retention-policies"] });
+                        } catch (err) {
+                          message.error(getApiErrorMessage(err));
+                        }
+                      }}
+                    >
+                      <Form.Item name="lead_retention_days" label="Lost Lead PII Retention (days)">
+                        <InputNumber min={30} max={3650} className="w-full" />
+                      </Form.Item>
+                      <Form.Item name="transcript_retention_days" label="Call Transcript Retention (days)">
+                        <InputNumber min={30} max={3650} className="w-full" />
+                      </Form.Item>
+                      <Form.Item name="call_recording_retention_days" label="Call Recording Retention (days)">
+                        <InputNumber min={30} max={3650} className="w-full" />
+                      </Form.Item>
+                      <Form.Item name="auto_anonymize_lost_leads" label="Anonymize Expired Lost Leads" valuePropName="checked">
+                        <Switch />
+                      </Form.Item>
+                      {hasPermission("compliance.manage") && (
+                        <div className="flex flex-wrap gap-2">
+                          <Button type="primary" htmlType="submit">Save Retention Policy</Button>
+                          <Button
+                            onClick={async () => {
+                              const res = await apiClient.post(`/compliance/retention-policies/${activePolicy.id}/enforce/`, { dry_run: true });
+                              message.info(
+                                `Dry-Run Preview: ${res.data.eligible_leads_to_anonymize} expired leads, ${res.data.eligible_transcripts_to_purge} expired transcripts.`
+                              );
+                            }}
+                          >
+                            Dry-Run Preview
+                          </Button>
+                          <Button
+                            danger
+                            onClick={async () => {
+                              const res = await apiClient.post(`/compliance/retention-policies/${activePolicy.id}/enforce/`, { dry_run: false });
+                              message.success(
+                                `Enforced: ${res.data.eligible_leads_to_anonymize} leads redacted, ${res.data.eligible_transcripts_to_purge} transcripts purged.`
+                              );
+                              queryClient.invalidateQueries({ queryKey: ["retention-policies"] });
+                            }}
+                          >
+                            Enforce Policy Now
+                          </Button>
+                        </div>
+                      )}
+                    </Form>
+                    {activePolicy.last_enforced_at && (
+                      <Alert
+                        type="success"
+                        message={`Last enforced ${dayjs(activePolicy.last_enforced_at).format("MMM D, YYYY HH:mm")}`}
+                        description={JSON.stringify(activePolicy.last_summary)}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <Alert type="info" message="No retention policy found for this organization." />
+                )}
               </Card>
             ),
           },

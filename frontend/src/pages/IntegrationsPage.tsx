@@ -100,7 +100,7 @@ export const IntegrationsPage: React.FC = () => {
             key: "connections",
             label: `Connections (${connections?.length || 0})`,
             children: (
-              <Card bodyStyle={{ padding: 0 }}>
+              <Card styles={{ body: { padding: 0 } }}>
                 <Table<IntegrationConnection>
                   rowKey="id"
                   loading={connLoading}
@@ -137,7 +137,7 @@ export const IntegrationsPage: React.FC = () => {
             key: "events",
             label: `Webhook Events (${events?.length || 0})`,
             children: (
-              <Card bodyStyle={{ padding: 0 }}>
+              <Card styles={{ body: { padding: 0 } }}>
                 <Table<WebhookEvent>
                   rowKey="id"
                   loading={evtLoading}

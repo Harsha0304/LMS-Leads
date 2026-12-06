@@ -4,7 +4,7 @@ import json
 import pytest
 
 from apps.campaigns.models import Campaign
-from apps.integrations.models import IntegrationConnection, WebhookEvent
+from apps.integrations.models import WebhookEvent
 from apps.leads.models import Lead
 
 

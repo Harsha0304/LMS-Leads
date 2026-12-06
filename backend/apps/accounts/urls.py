@@ -4,6 +4,10 @@ from .views import (
     ChangePasswordView,
     LoginView,
     LogoutView,
+    MFAConfirmView,
+    MFADisableView,
+    MFASetupView,
+    MFAVerifyLoginView,
     PasswordResetConfirmView,
     PasswordResetRequestView,
     ProfileView,
@@ -16,6 +20,10 @@ router.register("users", UserManagementViewSet, basename="user")
 
 urlpatterns = [
     path("login/", LoginView.as_view(), name="auth-login"),
+    path("mfa/verify/", MFAVerifyLoginView.as_view(), name="auth-mfa-verify"),
+    path("mfa/setup/", MFASetupView.as_view(), name="auth-mfa-setup"),
+    path("mfa/confirm/", MFAConfirmView.as_view(), name="auth-mfa-confirm"),
+    path("mfa/disable/", MFADisableView.as_view(), name="auth-mfa-disable"),
     path("refresh/", RefreshTokenView.as_view(), name="auth-refresh"),
     path("logout/", LogoutView.as_view(), name="auth-logout"),
     path("profile/", ProfileView.as_view(), name="auth-profile"),

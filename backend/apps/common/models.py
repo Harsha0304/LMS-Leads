@@ -50,3 +50,29 @@ class ArchivableModel(models.Model):
         self.archived_at = None
         self.archived_by = None
         self.save(update_fields=["is_archived", "archived_at", "archived_by", "updated_at"])
+
+
+class SavedView(UUIDTimeStampedModel):
+    """Per-user / per-project saved filter & column presets for enterprise workflows."""
+
+    MODULE_CHOICES = [
+        ("leads", "Leads"),
+        ("followups", "Follow-ups"),
+        ("campaigns", "Campaigns"),
+        ("intelligence", "Sales Intelligence"),
+    ]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_views")
+    organization = models.ForeignKey("organizations.Organization", on_delete=models.CASCADE, related_name="+")
+    project = models.ForeignKey("projects.Project", null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    module = models.CharField(max_length=32, choices=MODULE_CHOICES, default="leads", db_index=True)
+    name = models.CharField(max_length=100)
+    filters = models.JSONField(default=dict, blank=True)
+    is_default = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "common_saved_view"
+        ordering = ["-is_default", "name"]
+        indexes = [
+            models.Index(fields=["user", "module", "project"]),
+        ]

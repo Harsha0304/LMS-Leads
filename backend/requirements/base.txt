@@ -13,3 +13,5 @@ phonenumbers==8.13.52
 python-dotenv==1.2.2
 gunicorn==23.0.0
 whitenoise==6.8.2
+requests>=2.32.3
+defusedxml==0.7.1

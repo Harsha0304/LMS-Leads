@@ -16,6 +16,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.audit_logs.services import record_audit_log
+from apps.common.encryption import decrypt_secret, encrypt_secret
 from apps.memberships.models import OrganizationMembership, ProjectMembership
 from apps.organizations.models import Organization
 from apps.roles_permissions.models import Role
@@ -34,9 +35,27 @@ from .serializers import (
     UserCreateUpdateSerializer,
     UserProfileSerializer,
 )
+from .mfa import (
+    build_otpauth_uri,
+    generate_backup_codes,
+    generate_totp_secret,
+    issue_mfa_challenge_token,
+    verify_and_consume_backup_code,
+    verify_mfa_challenge_token,
+    verify_totp_code,
+)
 from .tokens import PasswordResetToken
 
 User = get_user_model()
+
+
+def _verify_user_otp_or_backup(user, code: str) -> bool:
+    if not code:
+        return False
+    secret = decrypt_secret(user.mfa_secret_encrypted)
+    if secret and verify_totp_code(secret, code):
+        return True
+    return verify_and_consume_backup_code(user, code)
 
 
 class LoginView(TokenObtainPairView):
@@ -45,21 +64,72 @@ class LoginView(TokenObtainPairView):
     throttle_scope = "login"
 
     def post(self, request, *args, **kwargs):
-        response = super().post(request, *args, **kwargs)
-        if response.status_code == status.HTTP_200_OK:
-            email = request.data.get("email", "").strip().lower()
-            user = User.objects.filter(email=email).first()
-            if user:
-                user.last_active_at = timezone.now()
-                user.save(update_fields=["last_active_at"])
-                record_audit_log(
-                    actor=user,
-                    action="auth.login",
-                    entity_type="User",
-                    entity_id=str(user.id),
-                    request=request,
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.user
+        if user and user.mfa_enabled:
+            otp_code = str(request.data.get("otp_code") or "").strip()
+            if not _verify_user_otp_or_backup(user, otp_code):
+                return Response(
+                    {
+                        "mfa_required": True,
+                        "mfa_token": issue_mfa_challenge_token(str(user.id)),
+                        "detail": "Multi-factor authentication verification code required.",
+                    },
+                    status=status.HTTP_200_OK,
                 )
-        return response
+        user.last_active_at = timezone.now()
+        user.save(update_fields=["last_active_at"])
+        record_audit_log(
+            actor=user,
+            action="auth.login",
+            entity_type="User",
+            entity_id=str(user.id),
+            request=request,
+        )
+        return Response(serializer.validated_data, status=status.HTTP_200_OK)
+
+
+class MFAVerifyLoginView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
+    @extend_schema(summary="Complete MFA login challenge using TOTP or backup code")
+    def post(self, request):
+        mfa_token = str(request.data.get("mfa_token") or "").strip()
+        otp_code = str(request.data.get("otp_code") or "").strip()
+        user_id = verify_mfa_challenge_token(mfa_token)
+        if not user_id:
+            return Response(
+                {"error": {"code": "invalid_mfa_token", "message": "MFA challenge expired or invalid."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        user = User.objects.filter(id=user_id, is_active=True).first()
+        if not user or not _verify_user_otp_or_backup(user, otp_code):
+            return Response(
+                {"error": {"code": "invalid_otp", "message": "Invalid authentication or backup code."}},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+        refresh = CustomTokenObtainPairSerializer.get_token(user)
+        user.last_active_at = timezone.now()
+        user.save(update_fields=["last_active_at"])
+        record_audit_log(
+            actor=user,
+            action="auth.mfa_login_verified",
+            entity_type="User",
+            entity_id=str(user.id),
+            request=request,
+        )
+        return Response(
+            {
+                "refresh": str(refresh),
+                "access": str(refresh.access_token),
+                "user": UserProfileSerializer(user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class RefreshTokenView(TokenRefreshView):
@@ -118,6 +188,8 @@ class ProfileView(APIView):
                 "name": o.name,
                 "slug": o.slug,
                 "code": o.code,
+                "logo_url": o.logo_url,
+                "white_label": (o.settings or {}).get("white_label", {}),
                 "is_active": o.is_active,
                 "role_code": "platform_super_admin" if is_platform_admin(user) else org_memberships.get(str(o.id)),
             }
@@ -243,6 +315,79 @@ class PasswordResetConfirmView(APIView):
             request=request,
         )
         return Response({"detail": "Password has been reset successfully."})
+
+
+class MFASetupView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(summary="Initialize TOTP MFA secret and otpauth provisioning URI")
+    def post(self, request):
+        secret = generate_totp_secret()
+        request.user.mfa_secret_encrypted = encrypt_secret(secret)
+        request.user.save(update_fields=["mfa_secret_encrypted"])
+        return Response(
+            {
+                "secret": secret,
+                "otpauth_uri": build_otpauth_uri(email=request.user.email, secret=secret),
+            }
+        )
+
+
+class MFAConfirmView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(summary="Confirm TOTP MFA code and generate one-time backup codes")
+    def post(self, request):
+        otp_code = str(request.data.get("otp_code") or "").strip()
+        secret = decrypt_secret(request.user.mfa_secret_encrypted)
+        if not secret or not verify_totp_code(secret, otp_code):
+            return Response(
+                {"error": {"code": "invalid_otp", "message": "Invalid 6-digit authenticator code."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        plain_codes, hashed_codes = generate_backup_codes(8)
+        request.user.mfa_enabled = True
+        request.user.mfa_backup_codes = hashed_codes
+        request.user.save(update_fields=["mfa_enabled", "mfa_backup_codes"])
+        record_audit_log(
+            actor=request.user,
+            action="auth.mfa_enabled",
+            entity_type="User",
+            entity_id=str(request.user.id),
+            request=request,
+        )
+        return Response({"mfa_enabled": True, "backup_codes": plain_codes})
+
+
+class MFADisableView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(summary="Disable TOTP MFA after verifying password and OTP/backup code")
+    def post(self, request):
+        password = str(request.data.get("password") or "")
+        otp_code = str(request.data.get("otp_code") or "").strip()
+        if not request.user.check_password(password):
+            return Response(
+                {"error": {"code": "invalid_password", "message": "Current password is incorrect."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if request.user.mfa_enabled and not _verify_user_otp_or_backup(request.user, otp_code):
+            return Response(
+                {"error": {"code": "invalid_otp", "message": "Valid MFA or backup code required."}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        request.user.mfa_enabled = False
+        request.user.mfa_secret_encrypted = ""
+        request.user.mfa_backup_codes = []
+        request.user.save(update_fields=["mfa_enabled", "mfa_secret_encrypted", "mfa_backup_codes"])
+        record_audit_log(
+            actor=request.user,
+            action="auth.mfa_disabled",
+            entity_type="User",
+            entity_id=str(request.user.id),
+            request=request,
+        )
+        return Response({"mfa_enabled": False})
 
 
 class UserManagementViewSet(viewsets.ModelViewSet):

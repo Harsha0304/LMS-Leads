@@ -3,7 +3,6 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 
-from apps.accounts.tokens import PasswordResetToken
 from apps.leads.services import create_lead_record
 
 

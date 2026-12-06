@@ -305,4 +305,204 @@ class Command(BaseCommand):
                     status="pending",
                 )
 
+        # Seed AI, WhatsApp, Telephony, Compliance & Automation configs (marked awaiting_credentials)
+        from apps.ai_engine.knowledge import index_knowledge_document
+        from apps.ai_engine.models import AIAgent, AIAgentKnowledge, AIProviderConfiguration
+        from apps.ai_engine.services import seed_default_ai_scoring_rules
+        from apps.automation.models import AutomationRule
+        from apps.voice_calling.models import CallingCampaign, TelephonyProvider
+        from apps.whatsapp.models import (
+            WhatsAppAccount,
+            WhatsAppConversation,
+            WhatsAppMessage,
+            WhatsAppPhoneNumber,
+            WhatsAppTemplate,
+        )
+
+        seed_default_ai_scoring_rules(hms)
+
+        ai_cfg, _ = AIProviderConfiguration.objects.get_or_create(
+            organization=biz_org,
+            project=hms,
+            name="OpenAI HMS Provider",
+            defaults={
+                "provider": "openai",
+                "default_model": "gpt-4o-mini",
+                "status": "awaiting_credentials",
+            },
+        )
+        wa_agent, _ = AIAgent.objects.get_or_create(
+            project=hms,
+            name="HMS WhatsApp Support Agent",
+            defaults={
+                "organization": biz_org,
+                "provider_config": ai_cfg,
+                "agent_type": "whatsapp_support",
+                "language": "en",
+                "operating_mode": "assist",
+                "system_instructions": "Assist hospital decision makers with HMS modules, deployment options, and demo scheduling.",
+                "qualification_questions": [
+                    "How many hospital beds or branches do you operate?",
+                    "Do you prefer Cloud SaaS or On-Premise deployment?",
+                    "When are you looking to go live?",
+                ],
+            },
+        )
+        voice_agent, _ = AIAgent.objects.get_or_create(
+            project=hms,
+            name="HMS Voice Qualification Executive",
+            defaults={
+                "organization": biz_org,
+                "provider_config": ai_cfg,
+                "agent_type": "voice_calling",
+                "language": "en",
+                "operating_mode": "auto",
+                "system_instructions": "Introduce as AI calling assistant from Bizentrix Technologies and qualify HMS enquiries politely.",
+            },
+        )
+        if not AIAgentKnowledge.objects.filter(project=hms).exists():
+            kb_doc = AIAgentKnowledge.objects.create(
+                organization=biz_org,
+                project=hms,
+                agent=wa_agent,
+                title="Bizentrix HMS Product & Deployment Guide",
+                doc_type="faq",
+                raw_text=(
+                    "Bizentrix Hospital Management System (HMS) supports OPD/IPD Billing, EMR/EHR, Pharmacy, "
+                    "Laboratory LIMS, OT Scheduling, and NABH compliance reporting. Deployment options include "
+                    "Cloud SaaS and On-Premise. Live demos can be scheduled with our solution architects."
+                ),
+                uploaded_by=admin_user,
+            )
+            index_knowledge_document(kb_doc)
+
+        wa_acc, _ = WhatsAppAccount.objects.get_or_create(
+            organization=biz_org,
+            name="Bizentrix Official WABA",
+            defaults={
+                "project": hms,
+                "graph_api_version": "v22.0",
+                "status": "awaiting_credentials",
+            },
+        )
+        wa_phone, _ = WhatsAppPhoneNumber.objects.get_or_create(
+            phone_number_id="100000000000001",
+            defaults={
+                "organization": biz_org,
+                "project": hms,
+                "account": wa_acc,
+                "display_phone_number": "+91 63851 62296",
+                "verified_name": "Bizentrix Technologies",
+                "is_default": True,
+            },
+        )
+        WhatsAppTemplate.objects.get_or_create(
+            account=wa_acc,
+            name="hms_enquiry_welcome",
+            language="en",
+            defaults={
+                "organization": biz_org,
+                "project": hms,
+                "category": "UTILITY",
+                "status": "APPROVED",
+                "body_text": "Hello {{1}}, thank you for enquiring about Bizentrix Hospital Management System. Would you like to schedule a quick demo?",
+            },
+        )
+        first_lead = hms.leads.filter(email="rajesh@citycarehospital.in").first()
+        if first_lead and not WhatsAppConversation.objects.filter(lead=first_lead).exists():
+            conv = WhatsAppConversation.objects.create(
+                organization=biz_org,
+                project=hms,
+                phone_number=wa_phone,
+                lead=first_lead,
+                assigned_to=biz_exec1,
+                customer_phone=first_lead.phone,
+                customer_name=first_lead.full_name,
+                ai_mode="assist",
+                last_inbound_at=timezone.now(),
+                last_message_at=timezone.now(),
+                last_message_preview="Hi, we need HMS for our 150-bed hospital.",
+            )
+            WhatsAppMessage.objects.create(
+                organization=biz_org,
+                project=hms,
+                conversation=conv,
+                sender_type="customer",
+                direction="inbound",
+                message_type="text",
+                body="Hi, we need HMS for our 150-bed hospital. Does it support Cloud SaaS?",
+                status="delivered",
+                delivered_at=timezone.now(),
+            )
+
+        tel_prov, _ = TelephonyProvider.objects.get_or_create(
+            organization=biz_org,
+            name="Exotel India Sales Trunk",
+            defaults={
+                "project": hms,
+                "provider": "exotel",
+                "caller_id": "+918000000000",
+                "status": "awaiting_credentials",
+            },
+        )
+        CallingCampaign.objects.get_or_create(
+            project=hms,
+            name="HMS Fast Qualification Campaign",
+            defaults={
+                "organization": biz_org,
+                "telephony_provider": tel_prov,
+                "ai_agent": voice_agent,
+                "language": "en",
+                "status": "draft",
+                "created_by": admin_user,
+            },
+        )
+        AutomationRule.objects.get_or_create(
+            project=hms,
+            name="New Lead Instant Qualification Workflow",
+            defaults={
+                "organization": biz_org,
+                "trigger_event": "lead_created",
+                "actions": [
+                    {"id": "step_1", "type": "ai_score_and_summary", "label": "AI Score & Summarize"},
+                    {"id": "step_2", "type": "create_followup", "label": "Schedule 2h Follow-up", "hours": 2},
+                    {"id": "step_3", "type": "notify_owner", "label": "Notify Assigned Owner"},
+                ],
+                "is_active": True,
+                "created_by": admin_user,
+            },
+        )
+
+        # Seed SalesOS Billing Plans, Trial Subscriptions, Retention Policy, Deal Values, and Saved Views
+        from apps.billing.services import ensure_org_subscription, seed_default_plans
+        from apps.common.models import SavedView
+        from apps.compliance.models import DataRetentionPolicy
+
+        seed_default_plans()
+        for org_obj in Organization.objects.all():
+            ensure_org_subscription(org_obj)
+            DataRetentionPolicy.objects.get_or_create(organization=org_obj)
+
+        for idx, ld in enumerate(hms.leads.filter(deal_value__isnull=True)):
+            ld.deal_value = [8500, 12000, 4200, 15000][idx % 4]
+            ld.save(update_fields=["deal_value"])
+
+        if hms and admin_user:
+            SavedView.objects.get_or_create(
+                user=admin_user,
+                organization=biz_org,
+                project=hms,
+                module="leads",
+                name="High Priority & Qualified",
+                defaults={"filters": {"priority": "high", "status": "qualified"}, "is_default": False},
+            )
+            SavedView.objects.get_or_create(
+                user=admin_user,
+                organization=biz_org,
+                project=hms,
+                module="leads",
+                name="Unassigned Queue",
+                defaults={"filters": {"unassigned": True}, "is_default": False},
+            )
+
         self.stdout.write(self.style.SUCCESS("Seeded Bizentrix LMS demo data successfully."))

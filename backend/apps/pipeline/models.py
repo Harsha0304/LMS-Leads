@@ -20,6 +20,7 @@ class PipelineStage(UUIDTimeStampedModel):
     code = models.CharField(max_length=60)
     color = models.CharField(max_length=20, default="#1677ff")
     order = models.PositiveIntegerField(default=0)
+    win_probability = models.PositiveIntegerField(default=20)
     is_default = models.BooleanField(default=False)
     is_won = models.BooleanField(default=False)
     is_lost = models.BooleanField(default=False)

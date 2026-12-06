@@ -35,6 +35,12 @@ class ActivityViewSet(viewsets.ModelViewSet):
             project=lead.project,
             actor=self.request.user,
         )
+        from django.utils import timezone
+        now = timezone.now()
+        updates = {"last_activity_at": now}
+        if lead.first_response_at is None and activity.activity_type in ("call", "email", "meeting", "whatsapp"):
+            updates["first_response_at"] = activity.occurred_at or now
+        lead.__class__.objects.filter(pk=lead.pk).update(**updates)
         record_audit_log(
             actor=self.request.user,
             organization=lead.organization,

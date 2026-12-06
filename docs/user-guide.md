@@ -178,7 +178,49 @@ Configure **Lead Scoring Rules** (`0–100` score calculation) and inspect the i
 
 ---
 
-## 16. Support & Troubleshooting
+## 16. AI SalesOS Modules (Sales Intelligence, WhatsApp Cloud, AI Engine, Voice, Workflows & Billing)
+
+### 16.1 Sales Intelligence & Explainable Revenue Forecasting (`/intelligence`)
+Monitor First-Response SLA compliance, Pipeline Leakage alerts, Lost-Lead Recovery eligibility, Weighted Revenue Forecasts (complete with explicit model assumptions and limitations), Campaign ROI, Objections, Sentiment, and AI Call Quality scores.
+
+![Sales Intelligence & Forecasting](./assets/15-sales-intelligence.png)
+
+### 16.2 WhatsApp Business Cloud Centralized Inbox (`/whatsapp`)
+Manage official Meta Cloud API conversations across a unified 3-panel workspace (Conversation Queue, Live Chat with AI OFF/ASSIST/AUTO & Human Takeover, and CRM Lead Context) with 24-hour window compliance and `STOP` opt-out enforcement.
+
+![WhatsApp Cloud Inbox](./assets/16-whatsapp-inbox.png)
+
+### 16.3 AI Sales Engine & RAG Knowledge Base (`/ai`)
+Monitor daily/monthly estimated OpenAI token spend with automated budget pause, manage project-isolated RAG Knowledge Base documents (PDF/DOCX/TXT), inspect explainable AI lead scores, and test agents in the AI Playground.
+
+![AI Sales Engine](./assets/17-ai-sales-engine.png)
+
+### 16.4 AI Voice Calling & Campaigns (`/voice`)
+Configure Exotel/Twilio/Knowlarity/SIP telephony trunks, run multi-language AI qualification campaigns (En/Hi/Kn with mandatory honest AI identity disclosure and TRAI 09:00–21:00 compliance), and handle human handover callbacks.
+
+![AI Voice Calling](./assets/18-voice-calling.png)
+
+### 16.5 Visual Workflow Automation Engine (`/automation`)
+Build conditional (`if/else`), delayed, human-approval-gated, and SSRF-safe HTTP webhook automation flows from reusable templates with full step-by-step execution traces.
+
+![Visual Workflow Engine](./assets/19-visual-workflows.png)
+
+### 16.6 Commercial Subscriptions, AI Credits & White-Label (`/billing`)
+Manage SaaS plan tiers (*Starter*, *Growth SalesOS*, *Enterprise*), AI credit pools, per-project monthly limits, white-label logos/colors, payment adapter readiness (`awaiting_credentials` until keys are configured), and Platform Admin diagnostics.
+
+![Billing & White-Label](./assets/21-billing-whitelabel.png)
+
+---
+
+## 17. Two-Factor Authentication (MFA), Global Search (`Ctrl+K`) & Retention Governance
+
+- **Global Command Search**: Press `Ctrl+K` / `Cmd+K` from any screen to search leads, projects, campaigns, and WhatsApp chats instantly.
+- **TOTP MFA**: Enable 6-digit RFC 6238 authenticator MFA + 8 one-time recovery backup codes under **Profile & Security (`/profile`)**.
+- **Data Retention**: Preview (dry-run) and enforce GDPR/DPDP lost-lead PII anonymization and transcript retention policies under **Settings (`/settings`) -> Data Retention & Erasure**.
+
+---
+
+## 18. Support & Troubleshooting
 
 - **Company:** Bizentrix Technologies Private Limited
 - **Website:** [https://bizentrix.com](https://bizentrix.com)

@@ -24,12 +24,12 @@ import {
   message,
 } from "antd";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarPlus, Download, Edit, FileText, PhoneCall, Upload as UploadIcon } from "lucide-react";
+import { ArrowLeft, Bot, CalendarPlus, Download, Edit, FileText, MessageSquare, PhoneCall, Sparkles, Upload as UploadIcon } from "lucide-react";
 import dayjs from "dayjs";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiClient, getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
-import type { Activity, FollowUpTask, Lead, PaginatedResponse, PipelineStage } from "../types";
+import type { Activity, AILeadAnalysis, CallRecord, FollowUpTask, Lead, PaginatedResponse, PipelineStage, WhatsAppConversation } from "../types";
 
 export const LeadDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -112,6 +112,32 @@ export const LeadDetailPage: React.FC = () => {
           PaginatedResponse<{ id: string; previous_owner_name: string | null; new_owner_name: string | null; assigned_by_name: string; assignment_type: string; reason: string; created_at: string }>
         >("/assignments/history/", { params: { lead: id } })
       ).data.results,
+  });
+
+  const { data: aiData } = useQuery({
+    queryKey: ["lead-ai-analysis", id],
+    enabled: Boolean(id),
+    queryFn: async () =>
+      (
+        await apiClient.get<{
+          analysis: AILeadAnalysis | null;
+          score_history: Array<{ id: string; score: number; classification: string; reasoning_summary: string; rule_version: number; created_at: string }>;
+        }>(`/ai/leads/${id}/analyze/`)
+      ).data,
+  });
+
+  const { data: waConvs } = useQuery({
+    queryKey: ["lead-wa-convs", id],
+    enabled: Boolean(id),
+    queryFn: async () =>
+      (await apiClient.get<PaginatedResponse<WhatsAppConversation>>("/whatsapp/conversations/", { params: { lead: id } })).data.results,
+  });
+
+  const { data: callHistory } = useQuery({
+    queryKey: ["lead-calls", id],
+    enabled: Boolean(id),
+    queryFn: async () =>
+      (await apiClient.get<PaginatedResponse<CallRecord>>("/voice/calls/", { params: { lead: id } })).data.results,
   });
 
   const handleStageChange = async (stageId: string) => {
@@ -304,12 +330,12 @@ export const LeadDetailPage: React.FC = () => {
                         {lead.next_followup_at ? dayjs(lead.next_followup_at).format("MMM D, YYYY HH:mm") : "None"}
                       </Descriptions.Item>
                       <Descriptions.Item label="Lead Ageing">{lead.ageing_days} days in stage</Descriptions.Item>
-                      <Descriptions.Item label="UTM Attribution" span={2}>
+                      <Descriptions.Item label="UTM Attribution" span={{ xs: 1, sm: 2 }}>
                         {lead.utm_source || lead.utm_medium || lead.utm_campaign
                           ? `${lead.utm_source || "-"} / ${lead.utm_medium || "-"} / ${lead.utm_campaign || "-"}`
                           : "—"}
                       </Descriptions.Item>
-                      <Descriptions.Item label="Notes" span={2}>
+                      <Descriptions.Item label="Notes" span={{ xs: 1, sm: 2 }}>
                         {lead.notes || "—"}
                       </Descriptions.Item>
                     </Descriptions>
@@ -418,6 +444,173 @@ export const LeadDetailPage: React.FC = () => {
                             </Space>
                           }
                           description={`Due: ${dayjs(fu.due_at).format("MMM D, YYYY HH:mm")} • Owner: ${fu.assigned_to_name || "Unassigned"}${fu.outcome ? ` • Outcome: ${fu.outcome}` : ""}`}
+                        />
+                      </List.Item>
+                    )}
+                  />
+                </div>
+              ),
+            },
+            {
+              key: "whatsapp",
+              label: `WhatsApp (${waConvs?.length || 0})`,
+              children: (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <Typography.Text type="secondary">WhatsApp Cloud API conversations linked to this lead</Typography.Text>
+                    <Space>
+                      {hasPermission("whatsapp.view") && (
+                        <Button
+                          icon={<MessageSquare size={14} />}
+                          onClick={async () => {
+                            try {
+                              await apiClient.post("/whatsapp/conversations/start/", { lead_id: id });
+                              queryClient.invalidateQueries({ queryKey: ["lead-wa-convs", id] });
+                              message.success("WhatsApp conversation initialized");
+                            } catch (err) {
+                              message.warning(getApiErrorMessage(err));
+                            }
+                          }}
+                        >
+                          Start / Open Thread
+                        </Button>
+                      )}
+                      <Link to="/whatsapp">
+                        <Button type="primary">Go to WhatsApp Inbox</Button>
+                      </Link>
+                    </Space>
+                  </div>
+                  <List
+                    dataSource={waConvs || []}
+                    locale={{ emptyText: "No WhatsApp threads for this lead yet" }}
+                    renderItem={(c) => (
+                      <List.Item>
+                        <List.Item.Meta
+                          title={<span>{c.customer_phone} • <Tag color="blue">AI {c.ai_mode.toUpperCase()}</Tag> {c.human_takeover && <Tag color="orange">Human Takeover</Tag>}</span>}
+                          description={`Last message: ${c.last_message_preview || "None"} • Status: ${c.status}`}
+                        />
+                      </List.Item>
+                    )}
+                  />
+                </div>
+              ),
+            },
+            {
+              key: "ai_analysis",
+              label: "AI Analysis",
+              children: (
+                <div className="space-y-4">
+                  <div className="flex justify-end gap-2">
+                    {hasPermission("ai.use") && (
+                      <Button
+                        type="primary"
+                        icon={<Sparkles size={14} />}
+                        onClick={async () => {
+                          try {
+                            const res = await apiClient.post(`/ai/leads/${id}/analyze/`);
+                            if (res.data.status === "awaiting_credentials") {
+                              message.info("AI provider awaiting API key — applied rule-based AI qualification scoring");
+                            } else {
+                              message.success("AI lead summary & scoring updated");
+                            }
+                            queryClient.invalidateQueries({ queryKey: ["lead-ai-analysis", id] });
+                            queryClient.invalidateQueries({ queryKey: ["lead-detail", id] });
+                          } catch (err) {
+                            message.warning(getApiErrorMessage(err));
+                          }
+                        }}
+                      >
+                        Run AI Summarize &amp; Score
+                      </Button>
+                    )}
+                  </div>
+                  {aiData?.analysis ? (
+                    <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
+                      <Descriptions.Item label="Intent"><Tag color="purple">{aiData.analysis.intent.replace(/_/g, " ").toUpperCase()}</Tag></Descriptions.Item>
+                      <Descriptions.Item label="Next Best Action"><Tag color="green">{aiData.analysis.next_best_action.replace(/_/g, " ").toUpperCase()}</Tag></Descriptions.Item>
+                      <Descriptions.Item label="Requirement" span={2}>{aiData.analysis.requirement || "—"}</Descriptions.Item>
+                      <Descriptions.Item label="Budget">{aiData.analysis.budget || "—"}</Descriptions.Item>
+                      <Descriptions.Item label="Timeline">{aiData.analysis.timeline || "—"}</Descriptions.Item>
+                      <Descriptions.Item label="Location">{aiData.analysis.location || "—"}</Descriptions.Item>
+                      <Descriptions.Item label="Concerns">{aiData.analysis.concerns || "—"}</Descriptions.Item>
+                      <Descriptions.Item label="Recommended Reply" span={2}>{aiData.analysis.recommended_reply || "—"}</Descriptions.Item>
+                    </Descriptions>
+                  ) : (
+                    <Alert type="info" message="No AI summary generated yet. Click 'Run AI Summarize & Score' above." />
+                  )}
+                  <Card size="small" title={<span className="flex items-center gap-1.5"><Bot size={14} /> AI Score History</span>}>
+                    <List
+                      size="small"
+                      dataSource={aiData?.score_history || []}
+                      locale={{ emptyText: "No AI score snapshots yet" }}
+                      renderItem={(s: {
+                        id: string;
+                        score: number;
+                        classification: string;
+                        reasoning_summary: string;
+                        explainability?: { confidence?: string; assumptions?: string[]; limitations?: string[] };
+                      }) => (
+                        <List.Item>
+                          <div className="space-y-1 w-full">
+                            <div>
+                              <Tag color={s.classification === "hot" ? "red" : s.classification === "warm" ? "orange" : "blue"}>
+                                {s.score} / 100 ({s.classification.toUpperCase()})
+                              </Tag>
+                              {s.explainability?.confidence && (
+                                <Tag color="geekblue">Confidence: {s.explainability.confidence.toUpperCase()}</Tag>
+                              )}
+                              <span className="text-xs text-slate-600">{s.reasoning_summary}</span>
+                            </div>
+                            {s.explainability?.assumptions && s.explainability.assumptions.length > 0 && (
+                              <div className="text-[11px] text-slate-500">
+                                <strong>Assumptions:</strong> {s.explainability.assumptions.join(" ")}
+                              </div>
+                            )}
+                            {s.explainability?.limitations && s.explainability.limitations.length > 0 && (
+                              <div className="text-[11px] text-amber-700">
+                                <strong>Limitations:</strong> {s.explainability.limitations.join(" ")}
+                              </div>
+                            )}
+                          </div>
+                        </List.Item>
+                      )}
+                    />
+                  </Card>
+                </div>
+              ),
+            },
+            {
+              key: "call_history",
+              label: `Call History (${callHistory?.length || 0})`,
+              children: (
+                <div className="space-y-4">
+                  <div className="flex justify-end">
+                    {hasPermission("voice.call") && (
+                      <Button
+                        type="primary"
+                        icon={<PhoneCall size={14} />}
+                        onClick={async () => {
+                          try {
+                            const res = await apiClient.post("/voice/calls/initiate/", { lead_id: id });
+                            message.info(`Call record created (status: ${res.data.status})`);
+                            queryClient.invalidateQueries({ queryKey: ["lead-calls", id] });
+                          } catch (err) {
+                            message.warning(getApiErrorMessage(err));
+                          }
+                        }}
+                      >
+                        Initiate AI Voice Call
+                      </Button>
+                    )}
+                  </div>
+                  <List
+                    dataSource={callHistory || []}
+                    locale={{ emptyText: "No voice calls recorded for this lead" }}
+                    renderItem={(c) => (
+                      <List.Item>
+                        <List.Item.Meta
+                          title={<span>{c.to_number} • <Tag>{c.status.toUpperCase()}</Tag> {c.outcome && <Tag color="purple">{c.outcome.toUpperCase()}</Tag>}</span>}
+                          description={`Duration: ${c.duration_seconds}s • Language: ${c.language.toUpperCase()} • ${c.summary?.next_action || c.error_message || ""}`}
                         />
                       </List.Item>
                     )}

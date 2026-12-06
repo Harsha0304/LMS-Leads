@@ -43,7 +43,7 @@ describe("Bizentrix LMS Frontend Components", () => {
       </QueryClientProvider>
     );
 
-    expect(screen.getByText("Bizentrix LMS")).toBeInTheDocument();
+    expect(screen.getByText("Bizentrix AI SalesOS")).toBeInTheDocument();
     const submitBtn = screen.getByRole("button", { name: /sign in/i });
     await userEvent.click(submitBtn);
 
@@ -87,6 +87,33 @@ describe("Bizentrix LMS Frontend Components", () => {
         password: "Bizentrix@2026!",
       });
       expect(mockedGet).toHaveBeenCalledWith("/auth/profile/");
+    });
+  });
+
+  it("prompts for MFA verification code when login returns mfa_required", async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      data: { mfa_required: true, mfa_token: "signed-mfa-token" },
+    });
+
+    const qc = new QueryClient();
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthProvider>
+          <MemoryRouter>
+            <LoginPage />
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>
+    );
+
+    const user = userEvent.setup({ delay: null });
+    await user.type(screen.getByPlaceholderText("you@company.com"), "admin@bizentrix.com");
+    await user.type(screen.getByPlaceholderText("Enter password"), "Bizentrix@2026!");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Two-Factor Verification Required")).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("123456 or XXXX-XXXX")).toBeInTheDocument();
     });
   });
 

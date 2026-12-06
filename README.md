@@ -14,7 +14,7 @@ A production-oriented, multi-tenant, multi-project Lead Management & CRM platfor
 
 ## Architecture Overview
 
-- `backend/` — Modular monolithic Django 5 + DRF application (20 isolated domain apps under `backend/apps/`)
+- `backend/` — Modular monolithic Django 5 + DRF application (22 isolated domain apps under `backend/apps/`)
 - `frontend/` — React 18 + TypeScript + Vite + Ant Design + Tailwind CSS + TanStack Query + Recharts SPA
 - `nginx/` — Reverse proxy routing `/api/`, `/admin/`, `/static/`, and SPA routes
 - `scripts/` — PostgreSQL backup (`backup.sh`) and restore (`restore.sh`) scripts
@@ -56,6 +56,9 @@ A production-oriented, multi-tenant, multi-project Lead Management & CRM platfor
 - [Environment Variables](docs/environment-variables.md)
 - [User Guide](docs/user-guide.md)
 - [Admin Guide](docs/admin-guide.md)
+- [Team Product & Engineering Guide](docs/team-product-guide.md)
+- [Product Quality Audit & Readiness Report](docs/product-quality-report.md)
+- [Bizentrix AI SalesOS Executive Deck (PPTX)](docs/Bizentrix-AI-SalesOS-Product-Deck.pptx)
 - [Security Guide](docs/security-guide.md)
 - [Testing Guide](docs/testing-guide.md)
 - [Troubleshooting](docs/troubleshooting.md)

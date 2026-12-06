@@ -121,6 +121,14 @@ def create_lead_record(
             "is_potential_duplicate": lead.is_potential_duplicate,
         },
     )
+    from apps.automation.services import dispatch_automation_trigger
+    dispatch_automation_trigger(
+        project=project,
+        trigger_event="lead_created",
+        lead=lead,
+        idempotency_suffix=str(lead.id),
+        payload={"full_name": lead.full_name},
+    )
     return lead
 
 

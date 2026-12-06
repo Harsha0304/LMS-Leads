@@ -10,6 +10,13 @@ def default_org_settings() -> dict:
         "date_format": "YYYY-MM-DD",
         "allow_duplicate_leads": True,
         "require_consent_on_public_forms": True,
+        "white_label": {
+            "brand_name": "",
+            "logo_url": "",
+            "primary_color": "#2563eb",
+            "support_email": "",
+            "hide_powered_by": False,
+        },
     }
 
 

@@ -33,6 +33,14 @@ export const ProjectsPage: React.FC = () => {
   const [cfModalOpen, setCfModalOpen] = useState(false);
   const [stageModalOpen, setStageModalOpen] = useState(false);
   const [memberModalOpen, setMemberModalOpen] = useState(false);
+  const [playbookModalOpen, setPlaybookModalOpen] = useState(false);
+  const [playbookBusy, setPlaybookBusy] = useState(false);
+
+  const { data: playbooks } = useQuery({
+    queryKey: ["industry-playbooks"],
+    queryFn: async () =>
+      (await apiClient.get<{ playbooks: Array<{ code: string; name: string; description: string; first_response_sla_minutes: number; stage_count: number }> }>("/projects/playbooks/")).data.playbooks,
+  });
 
   const { data: projectList, isLoading } = useQuery({
     queryKey: ["projects-list", activeOrg?.id],
@@ -202,13 +210,20 @@ export const ProjectsPage: React.FC = () => {
           </Typography.Text>
         </div>
         {hasPermission("project.manage") && (
-          <Button type="primary" icon={<Plus size={16} />} onClick={() => setCreateOpen(true)}>
-            New Project
-          </Button>
+          <Space>
+            {targetConfigProject && (
+              <Button onClick={() => setPlaybookModalOpen(true)}>
+                Install Industry Playbook
+              </Button>
+            )}
+            <Button type="primary" icon={<Plus size={16} />} onClick={() => setCreateOpen(true)}>
+              New Project
+            </Button>
+          </Space>
         )}
       </div>
 
-      <Card bodyStyle={{ padding: 0 }}>
+      <Card styles={{ body: { padding: 0 } }}>
         <Table<Project>
           rowKey="id"
           loading={isLoading}
@@ -541,6 +556,44 @@ export const ProjectsPage: React.FC = () => {
             Assign to Project
           </Button>
         </Form>
+      </Modal>
+
+      <Modal
+        title={`Install Industry Playbook — ${targetConfigProject?.name || ""}`}
+        open={playbookModalOpen}
+        onCancel={() => setPlaybookModalOpen(false)}
+        footer={null}
+        width={680}
+      >
+        <div className="space-y-3">
+          {(playbooks || []).map((pb) => (
+            <Card size="small" key={pb.code} title={pb.name} extra={<Tag color="blue">{pb.stage_count} Stages • {pb.first_response_sla_minutes}m SLA</Tag>}>
+              <Typography.Paragraph type="secondary" className="text-xs mb-2">{pb.description}</Typography.Paragraph>
+              <Button
+                size="small"
+                type="primary"
+                loading={playbookBusy}
+                onClick={async () => {
+                  if (!targetConfigProject) return;
+                  setPlaybookBusy(true);
+                  try {
+                    await apiClient.post(`/projects/${targetConfigProject.id}/apply-playbook/`, { playbook_code: pb.code });
+                    message.success(`Installed '${pb.name}' playbook.`);
+                    setPlaybookModalOpen(false);
+                    queryClient.invalidateQueries({ queryKey: ["proj-stages-cfg"] });
+                    queryClient.invalidateQueries({ queryKey: ["projects-list"] });
+                  } catch (err) {
+                    message.error(getApiErrorMessage(err));
+                  } finally {
+                    setPlaybookBusy(false);
+                  }
+                }}
+              >
+                Apply to {targetConfigProject?.name}
+              </Button>
+            </Card>
+          ))}
+        </div>
       </Modal>
     </div>
   );

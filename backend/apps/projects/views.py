@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.audit_logs.services import record_audit_log
+from .playbooks import apply_industry_playbook, list_playbooks_summary
 from apps.lead_sources.services import seed_default_lead_sources
 from apps.memberships.models import ProjectMembership
 from apps.pipeline.services import seed_default_pipeline_stages
@@ -105,3 +106,28 @@ class ProjectViewSet(viewsets.ModelViewSet):
             membership.last_accessed_at = timezone.now()
             membership.save(update_fields=["last_accessed_at"])
         return Response({"status": "ok"}, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=["get"], url_path="playbooks")
+    def list_playbooks(self, request):
+        return Response({"playbooks": list_playbooks_summary()})
+
+    @action(detail=True, methods=["post"], url_path="apply-playbook")
+    def install_playbook(self, request, pk=None):
+        project = self.get_object()
+        require_project_permission(request.user, project, "project.configure")
+        code = str(request.data.get("playbook_code") or "").strip()
+        try:
+            summary = apply_industry_playbook(project=project, playbook_code=code, actor=request.user)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        record_audit_log(
+            actor=request.user,
+            organization=project.organization,
+            project=project,
+            action="project.playbook_applied",
+            entity_type="Project",
+            entity_id=str(project.id),
+            request=request,
+            metadata=summary,
+        )
+        return Response(summary, status=status.HTTP_200_OK)

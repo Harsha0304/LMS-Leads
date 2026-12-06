@@ -3,10 +3,24 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
-from apps.common.views import HealthCheckView
+from rest_framework.routers import DefaultRouter
+from apps.common.views import (
+    DeepHealthCheckView,
+    GlobalSearchView,
+    HealthCheckView,
+    OperationalMetricsView,
+    SavedViewViewSet,
+)
+
+common_router = DefaultRouter()
+common_router.register("saved-views", SavedViewViewSet, basename="saved-view")
 
 api_v1_patterns = [
     path("health/", HealthCheckView.as_view(), name="health-check"),
+    path("health/deep/", DeepHealthCheckView.as_view(), name="health-check-deep"),
+    path("metrics/", OperationalMetricsView.as_view(), name="operational-metrics"),
+    path("search/", GlobalSearchView.as_view(), name="global-search"),
+    path("", include(common_router.urls)),
     path("auth/", include("apps.accounts.urls")),
     path("organizations/", include("apps.organizations.urls")),
     path("roles/", include("apps.roles_permissions.urls")),
@@ -26,6 +40,13 @@ api_v1_patterns = [
     path("notifications/", include("apps.notifications.urls")),
     path("reports/", include("apps.reports.urls")),
     path("audit-logs/", include("apps.audit_logs.urls")),
+    path("compliance/", include("apps.compliance.urls")),
+    path("whatsapp/", include("apps.whatsapp.urls")),
+    path("ai/", include("apps.ai_engine.urls")),
+    path("voice/", include("apps.voice_calling.urls")),
+    path("automation/", include("apps.automation.urls")),
+    path("intelligence/", include("apps.intelligence.urls")),
+    path("billing/", include("apps.billing.urls")),
     path("public/", include("apps.leads.public_urls")),
 ]
 

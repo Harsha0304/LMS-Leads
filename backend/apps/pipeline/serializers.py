@@ -13,6 +13,7 @@ class PipelineStageSerializer(serializers.ModelSerializer):
             "code",
             "color",
             "order",
+            "win_probability",
             "is_default",
             "is_won",
             "is_lost",

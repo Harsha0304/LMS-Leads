@@ -86,7 +86,7 @@ export const UsersPage: React.FC = () => {
         )}
       </div>
 
-      <Card bodyStyle={{ padding: 0 }}>
+      <Card styles={{ body: { padding: 0 } }}>
         <Table<User>
           rowKey="id"
           loading={isLoading}

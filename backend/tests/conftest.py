@@ -9,7 +9,6 @@ from apps.pipeline.services import seed_default_pipeline_stages
 from apps.projects.models import Project
 from apps.roles_permissions.constants import (
     ROLE_CLIENT_VIEWER,
-    ROLE_MARKETING_MANAGER,
     ROLE_ORGANIZATION_ADMIN,
     ROLE_PROJECT_ADMIN,
     ROLE_SALES_EXECUTIVE,

@@ -66,7 +66,7 @@ export const OrganizationsPage: React.FC = () => {
         )}
       </div>
 
-      <Card bodyStyle={{ padding: 0 }}>
+      <Card styles={{ body: { padding: 0 } }}>
         <Table<Organization>
           rowKey="id"
           loading={isLoading}

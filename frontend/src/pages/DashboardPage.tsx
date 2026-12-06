@@ -31,6 +31,7 @@ import dayjs from "dayjs";
 import { Link } from "react-router-dom";
 import { apiClient, getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import type { BillingOverview } from "../types";
 
 const { RangePicker } = DatePicker;
 const CHART_COLORS = ["#2563eb", "#06b6d4", "#8b5cf6", "#10b981", "#f59e0b", "#ef4444", "#ec4899"];
@@ -84,6 +85,13 @@ export const DashboardPage: React.FC = () => {
     },
   });
 
+  const { data: billingOverview } = useQuery({
+    queryKey: ["billing-overview-dash", activeOrg?.id],
+    enabled: Boolean(activeOrg),
+    queryFn: async () =>
+      (await apiClient.get<BillingOverview>("/billing/overview/", { params: { organization_id: activeOrg!.id } })).data,
+  });
+
   const orgProjects = projects.filter((p) => p.organization_id === activeOrg?.id);
 
   if (!activeOrg) {
@@ -121,6 +129,41 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {error && <Alert type="error" message={getApiErrorMessage(error)} showIcon />}
+
+      {billingOverview && !billingOverview.subscription.onboarding_checklist?.dismissed && (
+        <Card
+          size="small"
+          title="SalesOS Launch Checklist"
+          extra={
+            <div className="flex items-center gap-2">
+              <Link to="/intelligence" className="text-xs text-blue-600 hover:underline">Open Sales Intelligence &rarr;</Link>
+              <Tag color="blue">{billingOverview.subscription.plan_detail.name}</Tag>
+            </div>
+          }
+        >
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
+            {[
+              { key: "org_configured", label: "Organization Configured", route: "/organizations" },
+              { key: "project_configured", label: "Project & Playbook Ready", route: "/projects" },
+              { key: "ai_configured", label: "AI Provider & Knowledge", route: "/ai" },
+              { key: "whatsapp_connected", label: "WhatsApp Cloud API", route: "/whatsapp/settings" },
+              { key: "first_automation_active", label: "Visual Workflow Active", route: "/automation" },
+            ].map((item) => {
+              const done = Boolean(billingOverview.subscription.onboarding_checklist?.[item.key]);
+              return (
+                <Link
+                  key={item.key}
+                  to={item.route}
+                  className="p-2 rounded border border-slate-200 hover:border-blue-400 flex items-center justify-between"
+                >
+                  <span className="truncate pr-1">{item.label}</span>
+                  <Tag color={done ? "green" : "default"} className="!mr-0">{done ? "Done" : "Setup"}</Tag>
+                </Link>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       {isLoading || !data ? (
         <Skeleton active paragraph={{ rows: 8 }} />

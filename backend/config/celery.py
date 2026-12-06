@@ -21,4 +21,12 @@ app.conf.beat_schedule = {
         "task": "apps.integrations.tasks.retry_pending_webhook_events",
         "schedule": crontab(minute="*/10"),
     },
+    "retry-failed-whatsapp-messages-every-5-minutes": {
+        "task": "apps.whatsapp.tasks.retry_failed_whatsapp_messages",
+        "schedule": crontab(minute="*/5"),
+    },
+    "retry-failed-automation-executions-every-10-minutes": {
+        "task": "apps.automation.tasks.retry_failed_automation_executions",
+        "schedule": crontab(minute="*/10"),
+    },
 }

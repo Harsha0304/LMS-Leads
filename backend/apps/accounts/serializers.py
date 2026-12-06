@@ -25,11 +25,12 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "timezone",
             "is_active",
             "is_platform_admin",
+            "mfa_enabled",
             "notification_preferences",
             "last_active_at",
             "date_joined",
         ]
-        read_only_fields = ["id", "email", "is_active", "is_platform_admin", "last_active_at", "date_joined"]
+        read_only_fields = ["id", "email", "is_active", "is_platform_admin", "mfa_enabled", "last_active_at", "date_joined"]
 
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):

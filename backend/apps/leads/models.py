@@ -73,6 +73,7 @@ class Lead(UUIDTimeStampedModel, ArchivableModel):
     status = models.CharField(max_length=24, choices=STATUS_CHOICES, default="new", db_index=True)
     priority = models.CharField(max_length=16, choices=PRIORITY_CHOICES, default="medium", db_index=True)
     qualification_score = models.IntegerField(default=0)
+    deal_value = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     custom_data = models.JSONField(default=dict, blank=True)
     notes = models.TextField(blank=True, default="")
 
@@ -97,6 +98,8 @@ class Lead(UUIDTimeStampedModel, ArchivableModel):
     )
 
     stage_entered_at = models.DateTimeField(default=timezone.now)
+    first_response_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    last_activity_at = models.DateTimeField(null=True, blank=True, db_index=True)
     next_followup_at = models.DateTimeField(null=True, blank=True, db_index=True)
     won_at = models.DateTimeField(null=True, blank=True)
     lost_at = models.DateTimeField(null=True, blank=True)
@@ -119,6 +122,7 @@ class Lead(UUIDTimeStampedModel, ArchivableModel):
             models.Index(fields=["project", "owner", "is_archived"]),
             models.Index(fields=["project", "normalized_email"]),
             models.Index(fields=["project", "normalized_phone"]),
+            models.Index(fields=["project", "is_archived", "last_activity_at"]),
             models.Index(fields=["created_at"]),
         ]
 

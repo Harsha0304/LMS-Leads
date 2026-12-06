@@ -1,6 +1,4 @@
 import pytest
-from apps.custom_fields.models import CustomFieldDefinition
-from apps.custom_fields.services import create_definition_version
 
 
 @pytest.mark.django_db

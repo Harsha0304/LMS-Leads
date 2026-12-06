@@ -16,7 +16,8 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   darkMode: boolean;
   toggleTheme: () => void;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, otpCode?: string) => Promise<{ mfaRequired?: boolean; mfaToken?: string }>;
+  verifyMfaLogin: (mfaToken: string, otpCode: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshWorkspace: () => Promise<void>;
   selectOrganization: (orgId: string) => void;
@@ -99,8 +100,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [refreshWorkspace]);
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      const res = await apiClient.post("/auth/login/", { email, password });
+    async (email: string, password: string, otpCode?: string) => {
+      const res = await apiClient.post("/auth/login/", {
+        email,
+        password,
+        ...(otpCode ? { otp_code: otpCode } : {}),
+      });
+      if (res.data?.mfa_required) {
+        return { mfaRequired: true, mfaToken: res.data.mfa_token as string };
+      }
+      localStorage.setItem(ACCESS_TOKEN_KEY, res.data.access);
+      localStorage.setItem(REFRESH_TOKEN_KEY, res.data.refresh);
+      await refreshWorkspace();
+      return { mfaRequired: false };
+    },
+    [refreshWorkspace]
+  );
+
+  const verifyMfaLogin = useCallback(
+    async (mfaToken: string, otpCode: string) => {
+      const res = await apiClient.post("/auth/mfa/verify/", {
+        mfa_token: mfaToken,
+        otp_code: otpCode,
+      });
       localStorage.setItem(ACCESS_TOKEN_KEY, res.data.access);
       localStorage.setItem(REFRESH_TOKEN_KEY, res.data.refresh);
       await refreshWorkspace();
@@ -191,6 +213,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         darkMode,
         toggleTheme,
         login,
+        verifyMfaLogin,
         logout,
         refreshWorkspace,
         selectOrganization,
